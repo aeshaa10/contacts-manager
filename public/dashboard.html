@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Contacts Manager</title>
+
+    <!-- Early Auth Guard -->
+    <script>
+        if (!localStorage.getItem("token")) {
+            window.location.replace("index.html");
+        }
+    </script>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-wrapper">
+
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebarOverlay" class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-none" style="z-index: 999;"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="app-sidebar" id="appSidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand-icon">
+                    <i class="bi bi-person-lines-fill"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">ContactsHub</h6>
+                    <small class="text-muted" style="font-size: 0.75rem;">Manager Suite</small>
+                </div>
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="text-uppercase text-muted fw-bold px-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Menu</div>
+                <a href="#contacts" class="nav-link-custom active" id="navContacts">
+                    <i class="bi bi-people-fill"></i>
+                    <span>All Contacts</span>
+                </a>
+                <a href="#import-export" class="nav-link-custom" id="navImportExport">
+                    <i class="bi bi-arrow-left-right"></i>
+                    <span>Import / Export</span>
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-profile-badge mb-3">
+                    <div class="user-avatar-small" id="sidebarUserAvatar">U</div>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold text-truncate small" id="sidebarUserName">Loading...</div>
+                        <div class="text-muted text-truncate" style="font-size: 0.75rem;" id="sidebarUserEmail">user@example.com</div>
+                    </div>
+                </div>
+                <button class="btn btn-outline-danger btn-sm w-100 action-logout d-flex align-items-center justify-content-center gap-2">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="app-main">
+
+            <!-- Topbar Header -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-sm btn-light border d-lg-none" id="sidebarToggleBtn" aria-label="Toggle navigation">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">
+                            Welcome back, <span id="welcomeUser" class="text-primary">...</span>
+                        </h5>
+                        <small class="text-muted d-none d-sm-inline">Manage and organize your personal and professional connections</small>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1 action-export-csv" title="Export Contacts as CSV">
+                        <i class="bi bi-download"></i>
+                        <span>Export</span>
+                    </button>
+                    <button class="btn btn-primary btn-sm d-flex align-items-center gap-1 action-add-contact shadow-sm">
+                        <i class="bi bi-plus-lg"></i>
+                        <span class="d-none d-sm-inline">Add Contact</span>
+                    </button>
+                    <div class="user-avatar-small ms-1 d-none d-md-flex" id="topbarUserAvatar">U</div>
+                </div>
+            </header>
+
+            <!-- Main Page Content -->
+            <main class="app-content">
+
+                <!-- Toast Notifications Container -->
+                <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;">
+                    <div id="liveToast" class="toast align-items-center text-white bg-success border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body d-flex align-items-center">
+                                <i id="toastIcon" class="bi bi-check-circle-fill me-2 fs-5"></i>
+                                <div>
+                                    <strong id="toastTitle" class="d-block">Success</strong>
+                                    <span id="toastBody">Action completed successfully.</span>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================================================== -->
+                <!-- SECTION 1: CONTACTS VIEW (DEFAULT)                      -->
+                <!-- ======================================================== -->
+                <section id="contactsSection">
+
+                    <!-- Metric & Stats Summary Cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6 col-xl-4">
+                            <div class="stat-card">
+                                <div class="stat-icon blue">
+                                    <i class="bi bi-people-fill"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small fw-semibold">Total Contacts</div>
+                                    <h3 class="fw-bold text-dark mb-0" id="statTotalContacts">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-xl-4">
+                            <div class="stat-card">
+                                <div class="stat-icon green">
+                                    <i class="bi bi-shield-check"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small fw-semibold">Storage Status</div>
+                                    <h6 class="fw-bold text-success mb-0">PostgreSQL Synced</h6>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-12 col-xl-4">
+                            <div class="stat-card">
+                                <div class="stat-icon purple">
+                                    <i class="bi bi-file-earmark-spreadsheet"></i>
+                                </div>
+                                <div>
+                                    <div class="text-muted small fw-semibold">Data Operations</div>
+                                    <div class="d-flex gap-2 mt-1">
+                                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="document.getElementById('navImportExport').click()">
+                                            <i class="bi bi-upload me-1"></i>Import
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-primary py-0 px-2 action-export-csv">
+                                            <i class="bi bi-download me-1"></i>Export
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search and Action Toolbar -->
+                    <div class="card mb-4 border-0 shadow-sm">
+                        <div class="card-body p-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-6 col-lg-5">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0 text-muted">
+                                            <i class="bi bi-search"></i>
+                                        </span>
+                                        <input 
+                                            type="text" 
+                                            class="form-control border-start-0 ps-0" 
+                                            id="contactSearchInput" 
+                                            placeholder="Search by name, phone or email..."
+                                            autocomplete="off"
+                                        >
+                                        <button 
+                                            class="btn btn-outline-secondary border-start-0 d-none" 
+                                            type="button" 
+                                            id="clearSearchBtn"
+                                            title="Clear search"
+                                        >
+                                            <i class="bi bi-x-circle-fill text-muted"></i>
+                                        </button>
+                                        <button class="btn btn-primary" type="button" id="contactSearchBtn">
+                                            Search
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 col-lg-7 d-flex justify-content-md-end gap-2">
+                                    <button class="btn btn-outline-secondary btn-sm" id="refreshContactsBtn" title="Refresh Contacts">
+                                        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                                    </button>
+                                    <button class="btn btn-primary btn-sm action-add-contact shadow-sm">
+                                        <i class="bi bi-plus-lg me-1"></i> Add Contact
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loading Spinner -->
+                    <div id="contactsLoading" class="text-center py-5 d-none">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading contacts...</span>
+                        </div>
+                        <p class="text-muted small mt-2">Loading contacts from database...</p>
+                    </div>
+
+                    <!-- Empty State Placeholder -->
+                    <div id="contactsEmptyState" class="card border-0 shadow-sm d-none"></div>
+
+                    <!-- Contacts Table -->
+                    <div class="contacts-table-wrapper shadow-sm" id="contactsTableCard">
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="min-width: 220px;">Contact Name</th>
+                                        <th style="min-width: 200px;">Phone Numbers</th>
+                                        <th style="min-width: 220px;">Email Addresses</th>
+                                        <th style="min-width: 180px;">Address</th>
+                                        <th style="width: 110px;" class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contactsTableBody">
+                                    <!-- Dynamic Rows rendered via contacts.js -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </section>
+
+
+                <!-- ======================================================== -->
+                <!-- SECTION 2: IMPORT / EXPORT VIEW                          -->
+                <!-- ======================================================== -->
+                <section id="importExportSection" class="d-none">
+                    <div class="mb-4">
+                        <h4 class="fw-bold text-dark mb-1">Import & Export Contacts</h4>
+                        <p class="text-muted small">Bulk import contacts using CSV files or export your entire address book safely.</p>
+                    </div>
+
+                    <div class="row g-4">
+                        <!-- CSV Import Card -->
+                        <div class="col-lg-7">
+                            <div class="card h-100 shadow-sm border-0">
+                                <div class="card-body p-4">
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="stat-icon blue" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                                                <i class="bi bi-upload"></i>
+                                            </div>
+                                            <h5 class="fw-bold mb-0">Import Contacts (CSV)</h5>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-primary" id="downloadSampleCsvBtn">
+                                            <i class="bi bi-file-earmark-arrow-down me-1"></i> Sample CSV
+                                        </button>
+                                    </div>
+
+                                    <p class="text-muted small mb-3">
+                                        Upload a CSV file containing columns: <code>name</code>, <code>address</code>, <code>phoneNumbers</code>, and <code>emailAddresses</code>. Multiple numbers or emails can be separated by semicolons (<code>;</code>).
+                                    </p>
+
+                                    <!-- Error Alert Container -->
+                                    <div id="importErrorContainer"></div>
+
+                                    <!-- Hidden File Input -->
+                                    <input type="file" id="csvFileInput" accept=".csv" class="d-none">
+
+                                    <!-- Drag & Drop Zone -->
+                                    <div class="drop-zone mb-3" id="csvDropZone">
+                                        <i class="bi bi-cloud-arrow-up mb-2 d-block"></i>
+                                        <h6 class="fw-bold text-dark mb-1">Click to select or drag and drop your CSV file here</h6>
+                                        <small class="text-muted">Supports standard .csv files up to 2MB</small>
+                                    </div>
+
+                                    <!-- Selected File Information -->
+                                    <div id="selectedFileInfoCard" class="card bg-light border p-3 mb-3 d-none">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <div class="d-flex align-items-center gap-2 text-truncate">
+                                                <i class="bi bi-filetype-csv fs-3 text-primary"></i>
+                                                <div class="text-truncate">
+                                                    <div class="fw-bold text-truncate" id="selectedFileName">filename.csv</div>
+                                                    <small class="text-muted" id="selectedFileSize">0 KB</small>
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-outline-danger btn-sm" id="removeCsvFileBtn" title="Remove file">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" class="btn btn-primary w-100 py-2" id="submitImportBtn" disabled>
+                                        <i class="bi bi-cloud-upload me-1"></i> Start Import
+                                    </button>
+
+                                    <!-- Import Results Breakdown Area -->
+                                    <div id="importResultsContainer" class="d-none"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CSV Export Card -->
+                        <div class="col-lg-5">
+                            <div class="card h-100 shadow-sm border-0">
+                                <div class="card-body p-4 d-flex flex-direction-column flex-column justify-content-between">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 mb-3">
+                                            <div class="stat-icon green" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                                                <i class="bi bi-download"></i>
+                                            </div>
+                                            <h5 class="fw-bold mb-0">Export Contacts</h5>
+                                        </div>
+
+                                        <p class="text-muted small mb-4">
+                                            Download your entire contact list formatted as a standard CSV file. You can open it in Excel, Google Sheets, or import it into any other software.
+                                        </p>
+
+                                        <div class="border rounded p-3 bg-light mb-4">
+                                            <h6 class="fw-semibold small text-dark mb-2">Export Specifications:</h6>
+                                            <ul class="text-muted small ps-3 mb-0">
+                                                <li>Character encoding: UTF-8 with BOM</li>
+                                                <li>Headers: <code>id, name, address, phoneNumbers, emailAddresses</code></li>
+                                                <li>Includes multiple phone numbers and emails</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <button type="button" class="btn btn-success w-100 py-2 action-export-csv">
+                                        <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Download All Contacts (.csv)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- MODAL 1: ADD / EDIT CONTACT MODAL                        -->
+    <!-- ======================================================== -->
+    <div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="contactModalTitle">
+                        <i class="bi bi-person-plus me-2 text-primary"></i>Add New Contact
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="contactForm" novalidate>
+                    <div class="modal-body p-4">
+                        <!-- Modal Error Alert -->
+                        <div id="contactModalError"></div>
+
+                        <!-- Basic Information -->
+                        <div class="mb-3">
+                            <label for="contactName" class="form-label small fw-semibold text-secondary">
+                                Full Name <span class="text-danger">*</span>
+                            </label>
+                            <input 
+                                type="text" 
+                                class="form-control" 
+                                id="contactName" 
+                                placeholder="e.g. Rahul Sharma" 
+                                required
+                            >
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="contactAddress" class="form-label small fw-semibold text-secondary">Physical Address</label>
+                            <input 
+                                type="text" 
+                                class="form-control" 
+                                id="contactAddress" 
+                                placeholder="e.g. 123 Main Street, City, State"
+                            >
+                        </div>
+
+                        <!-- Dynamic Phone Numbers Section -->
+                        <div class="mb-4">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label small fw-semibold text-secondary mb-0">Phone Numbers</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="addPhoneBtn">
+                                    <i class="bi bi-plus-lg me-1"></i> Add Another Phone
+                                </button>
+                            </div>
+                            <div id="phoneNumbersContainer">
+                                <!-- Dynamic Phone Rows -->
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Email Addresses Section -->
+                        <div class="mb-2">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label small fw-semibold text-secondary mb-0">Email Addresses</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="addEmailBtn">
+                                    <i class="bi bi-plus-lg me-1"></i> Add Another Email
+                                </button>
+                            </div>
+                            <div id="emailAddressesContainer">
+                                <!-- Dynamic Email Rows -->
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="modal-footer border-top bg-light">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary px-4" id="saveContactBtn">
+                            <i class="bi bi-check2 me-1"></i> Save Contact
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- MODAL 2: DELETE CONFIRMATION MODAL                       -->
+    <!-- ======================================================== -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-body text-center p-4">
+                    <div class="text-danger mb-3">
+                        <i class="bi bi-exclamation-circle-fill" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Confirm Delete</h5>
+                    <p class="text-muted small mb-4">
+                        Are you sure you want to permanently delete <strong id="deleteContactName">this contact</strong>? This action cannot be reversed.
+                    </p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-danger px-3" id="confirmDeleteBtn">Delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Application JavaScript Modules -->
+    <script src="js/api.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/contacts.js"></script>
+    <script src="js/import-export.js"></script>
+</body>
+</html>
